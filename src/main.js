@@ -2,6 +2,8 @@ import "./style.css";
 import { estado } from "./estado.js";
 import { contarPendientes } from "./tareas.js";
 import { render } from "./dom.js";
+import { renderNotas } from "./dom-notas.js";
+renderNotas();
 
 
 console.table(estado.tareas);
@@ -32,7 +34,7 @@ demos.forEach((el) => {
 
 // Mini-reto 2b
 
-// ¿Lleva # el argumento? NO en getElementById: solo recibe el id ("lista").
+// Lleva # en ("lista").
 const listaPorId = document.getElementById("lista");
 
 // getElementsByClassName: sin punto
@@ -48,3 +50,11 @@ titulo.textContent = "Gestor de tareas";
 titulo.classList.add("titulo");
 
 render();
+
+
+/*
+A: 0 0
+B: 1 0
+C: Gestor 1
+D: null
+*/
