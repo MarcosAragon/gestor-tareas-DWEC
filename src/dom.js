@@ -19,4 +19,7 @@ export function render() {
   const completadas = contarCompletadas(estado.tareas);
   const pendientes = contarPendientes(estado.tareas);
   resumen.textContent = `${completadas} completadas · ${pendientes} pendientes`;
+
+  const btnLimpiar = document.querySelector("#btn-limpiar");
+  btnLimpiar.disabled = completadas === 0;
 }
