@@ -47,4 +47,15 @@ const titulo = document.querySelector("h1");
 titulo.textContent = "Gestor de tareas";
 titulo.classList.add("titulo");
 
+
+
 render();
+
+
+const btnTema = document.querySelector("#btn-tema");
+
+btnTema.addEventListener("click", (e) => {
+  console.log("Tipo de evento:", e.type);   // "click"
+  console.log("Elemento pulsado:", e.target); // el <button>
+  document.body.classList.toggle("oscuro");
+});
