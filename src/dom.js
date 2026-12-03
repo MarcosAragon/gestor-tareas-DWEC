@@ -13,7 +13,6 @@ export function render() {
   const btnVaciar = document.querySelector("#btn-vaciar");
   const selectEtiqueta = document.querySelector("#filtro-etiqueta");
 
-  // ---------- Desplegable de etiquetas ----------
   selectEtiqueta.replaceChildren();
 
   const optTodas = document.createElement("option");
@@ -77,7 +76,6 @@ export function render() {
     lista.append(li);
   }
 
-  // ---------- Resumen y botones ----------
   const completadas = contarCompletadas(estado.tareas);
   const pendientes = contarPendientes(estado.tareas);
   resumen.textContent = `${completadas} completadas · ${pendientes} pendientes · Mostrando ${visibles.length} de ${estado.tareas.length}`;
