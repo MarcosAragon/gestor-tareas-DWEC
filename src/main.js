@@ -1,68 +1,188 @@
 import "./style.css";
 import { estado } from "./estado.js";
-import { agregarTarea, borrarCompletadas } from "./tareas.js";
+import {
+  agregarTarea,
+  toggleTarea,
+  borrarTarea,
+  borrarCompletadas,
+  obtenerEtiquetas,
+  validarNuevaTarea,
+} from "./tareas.js";
+import {
+  guardarTareas,
+  guardarTema,
+  cargarTema,
+  guardarPreferencias,
+} from "./storage.js";
 import { render } from "./dom.js";
 
-const titulo = document.querySelector("h1");
-titulo.textContent = "Gestor de tareas";
-titulo.classList.add("titulo");
 
-//  Reto 1
-const btnTema = document.querySelector("#btn-tema");
+function actualizarTareas(nuevasTareas) {
+  estado.tareas = nuevasTareas;
 
-function cambiarTema() {
-  document.body.classList.toggle("oscuro");
-  const oscuro = document.body.classList.contains("oscuro");
-  btnTema.textContent = oscuro ? "☀️ Modo claro" : "🌙 Modo oscuro";
+  
+  if (
+    estado.filtroEtiqueta !== "todas" &&
+    !obtenerEtiquetas(estado.tareas).includes(estado.filtroEtiqueta)
+  ) {
+    estado.filtroEtiqueta = "todas";
+  }
+
+  guardarTareas(estado.tareas);
+  render();
 }
 
-btnTema.addEventListener("click", cambiarTema); // sin paréntesis
+function guardarPrefs() {
+  guardarPreferencias({
+    filtro: estado.filtro,
+    pendientesPrimero: estado.pendientesPrimero,
+  });
+}
+
+
+const btnTema = document.querySelector("#btn-tema");
+
+function aplicarTema(esOscuro) {
+  document.body.classList.toggle("oscuro", esOscuro);
+  btnTema.textContent = esOscuro ? "☀️ Modo claro" : "🌙 Modo oscuro";
+}
+
+function cambiarTema() {
+  const esOscuro = !document.body.classList.contains("oscuro");
+  aplicarTema(esOscuro);
+  guardarTema(esOscuro);
+}
+
+btnTema.addEventListener("click", cambiarTema);
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    document.body.classList.remove("oscuro"); // remove: nunca lo activa
-    btnTema.textContent = "🌙 Modo oscuro";
+    aplicarTema(false);
+    guardarTema(false);
   }
 });
 
-//  Reto 2
+
 const form = document.querySelector("#form-tarea");
-const input = document.querySelector("#input-tarea");
-const errorForm = document.querySelector("#error-form");
+const inputTarea = document.querySelector("#input-tarea");
+const inputEtiqueta = document.querySelector("#input-etiqueta");
+const errorTarea = document.querySelector("#error-tarea");
+const errorEtiqueta = document.querySelector("#error-etiqueta");
+
+function mostrarError(input, parrafoError, mensaje) {
+  parrafoError.textContent = mensaje;
+  input.classList.toggle("invalido", Boolean(mensaje));
+}
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const texto = input.value.trim();
 
-  if (!texto) {
-    errorForm.textContent = "Escribe una tarea antes de añadir.";
-    input.focus();
-    return;
-  }
-
-  const duplicada = estado.tareas.some(
-    (t) => t.texto.trim().toLowerCase() === texto.toLowerCase()
+  const resultado = validarNuevaTarea(
+    inputTarea.value,
+    inputEtiqueta.value,
+    estado.tareas
   );
-  if (duplicada) {
-    errorForm.textContent = "Esa tarea ya está en la lista.";
-    input.focus();
+
+  mostrarError(inputTarea, errorTarea, resultado.errores.texto);
+  mostrarError(inputEtiqueta, errorEtiqueta, resultado.errores.etiqueta);
+
+  if (!resultado.esValido) {
+    if (resultado.errores.texto) {
+      inputTarea.focus();
+    } else {
+      inputEtiqueta.focus();
+    }
     return;
   }
 
-  errorForm.textContent = "";
-  estado.tareas = agregarTarea(estado.tareas, texto);
-  input.value = "";
-  input.focus();
-  render();
+  const { texto, etiqueta } = resultado.datos;
+  actualizarTareas(agregarTarea(estado.tareas, texto, etiqueta));
+
+  inputTarea.value = "";
+  inputEtiqueta.value = "";
+  inputTarea.focus();
 });
 
 
-  //  Reto 3
-const btnLimpiar = document.querySelector("#btn-limpiar");
+inputTarea.addEventListener("input", () => {
+  mostrarError(inputTarea, errorTarea, "");
+});
+inputEtiqueta.addEventListener("input", () => {
+  mostrarError(inputEtiqueta, errorEtiqueta, "");
+});
 
-btnLimpiar.addEventListener("click", () => {
-  estado.tareas = borrarCompletadas(estado.tareas);
+
+const lista = document.querySelector("#lista");
+
+lista.addEventListener("click", (e) => {
+  const boton = e.target.closest("button[data-accion]");
+  if (!boton) return;
+
+  const id = Number(boton.closest("li").dataset.id); // dataset siempre es string
+
+  if (boton.dataset.accion === "toggle") {
+    actualizarTareas(toggleTarea(estado.tareas, id));
+  } else if (boton.dataset.accion === "borrar") {
+    actualizarTareas(borrarTarea(estado.tareas, id));
+  }
+});
+
+
+document.querySelector("#btn-limpiar").addEventListener("click", () => {
+  actualizarTareas(borrarCompletadas(estado.tareas));
+});
+
+document.querySelector("#btn-vaciar").addEventListener("click", () => {
+  if (confirm("¿Seguro que quieres borrar todas las tareas?")) {
+    actualizarTareas([]);
+  }
+});
+
+const inputBusqueda = document.querySelector("#busqueda");
+const selectFiltro = document.querySelector("#filtro-estado");
+const selectEtiqueta = document.querySelector("#filtro-etiqueta");
+const chkPendientesPrimero = document.querySelector("#chk-pendientes-primero");
+const btnResetFiltros = document.querySelector("#btn-reset-filtros");
+
+inputBusqueda.addEventListener("input", (e) => {
+  estado.busqueda = e.target.value;
   render();
 });
+
+selectFiltro.addEventListener("change", (e) => {
+  estado.filtro = e.target.value;
+  guardarPrefs();
+  render();
+});
+
+selectEtiqueta.addEventListener("change", (e) => {
+  estado.filtroEtiqueta = e.target.value;
+  render();
+});
+
+chkPendientesPrimero.addEventListener("change", (e) => {
+  estado.pendientesPrimero = e.target.checked;
+  guardarPrefs();
+  render();
+});
+
+btnResetFiltros.addEventListener("click", () => {
+  estado.busqueda = "";
+  estado.filtro = "todas";
+  estado.pendientesPrimero = false;
+  estado.filtroEtiqueta = "todas";
+
+  inputBusqueda.value = "";
+  selectFiltro.value = "todas";
+  chkPendientesPrimero.checked = false;
+
+  guardarPrefs();
+  render(); 
+});
+
+
+aplicarTema(cargarTema());
+selectFiltro.value = estado.filtro;
+chkPendientesPrimero.checked = estado.pendientesPrimero;
 
 render();
